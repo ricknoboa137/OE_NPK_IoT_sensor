@@ -169,60 +169,17 @@ want("P ceiling of the clamped readings", max(z), "exceeded " + str(max(47, int(
 if max(z) > 47:
     print(f"note: clamped readings reach P = {max(z)}")
 
-# satellite case study: results written by ndmi_station_analysis.py (needs rasterio,
-# so it is run separately)
+# The satellite case study and the UNet-LSTM model moved to the second paper (WREN),
+# together with their figures; nothing of them is audited here.
+# Only the field area is still used, for the sampling density of the Discussion.
 import json
-res = pathlib.Path(__file__).with_name("ndmi_station_results.json")
-if res.exists():
-    o = json.loads(res.read_text(encoding="utf-8"))
-    want("field area", o["field_ha"], f"{o['field_ha']:.1f}~ha")
-    want("scenes", o["scenes"], f"{o['scenes']} scenes", f"{o['scenes']}")
-    want("Sentinel-2A scenes", o["s2a"], f"{o['s2a']} by Sentinel-2A")
-    want("Sentinel-2B scenes", o["s2b"], f"{o['s2b']} by")
-    want("L1C scenes", o["l1c"], f"{o['l1c']} at top of atmosphere")
-    want("L2A scenes", o["l2a"], f"{o['l2a']} at surface reflectance")
-    want("in-field pixels", o["field_pixels"], f"{o['field_pixels']:,}".replace(",", chr(92) + ","))
-    want("pixel area", o["pixel_m2"], f"{o['pixel_m2']:.0f}~" + chr(92) + "mathrm")
-    want("median days between scenes", o["gap_median_days"], f"median of {o['gap_median_days']:.0f} days")
-    want("station to boundary", o["station_to_boundary_m"], f"{o['station_to_boundary_m']:.0f}~m")
-    want("station to field centre", o["station_to_centroid_m"], f"{o['station_to_centroid_m']:.0f}~m")
-    want("within-field SD, median", o["within_sd_median"], f"{o['within_sd_median']:.3f}")
-    want("within-field SD, Q1", o["within_sd_q1"], f"{o['within_sd_q1']:.3f}")
-    want("within-field SD, Q3", o["within_sd_q3"], f"{o['within_sd_q3']:.3f}")
-    want("within-field 5-95 spread", o["within_spread_median"], f"{o['within_spread_median']:.2f}")
-    for key in ("all", "season", "offseason"):
-        c = o[key]
-        want(f"NDMI vs station r, {key}", c["r"], f"{c['r']:+.2f}")
-        want(f"NDMI vs station n, {key}", c["n"], f"n={c['n']}", f"{c['n']} dates")
-    want("NDMI vs station CI low", o["all"]["lo"], f"{o['all']['lo']:+.2f}")
-    want("NDMI vs station CI high", o["all"]["hi"], f"{o['all']['hi']:+.2f}")
-    want("variance explained, all dates", o["all"]["r2"] * 100, f"about {o['all']['r2']*100:.0f}~")
-    want("variance explained, season", o["season"]["r2"] * 100, f"about {o['season']['r2']*100:.0f}~")
-    # the sampling arithmetic in the Discussion
-    pts5 = -(-o["field_ha"] // 5)
-    want("points at one per 5 ha", pts5, f"{pts5:.0f} points")
-    want("waiting at one per 5 ha, h", pts5 * 10 / 60, "less than two hours" if pts5 * 10 / 60 < 2 else "CHECK")
-    want("points at one per ha", round(o["field_ha"]), f"{round(o['field_ha'])}" + chr(10) + "points",
-         f"{round(o['field_ha'])} points")
-else:
-    print("note: ndmi_station_results.json not found - run ndmi_station_analysis.py (tf210 environment)")
-
-# The forecasting model and its results are reported in a separate paper (WREN) and
-# are deliberately absent from this manuscript, so nothing of them is audited here.
-
-# the architecture table: parameters per layer, from the model summary of the preliminary run
-import re as _re
-summary = pathlib.Path(paper_data.DATA / "unet_preliminary" / "training_console_output.txt")
-if summary.exists():
-    s_txt = summary.read_text(encoding="utf-8")
-    thin = lambda n: f"{n:,}".replace(",", chr(92) + ",")
-    total = int(_re.search(r"Total params: ([\d,]+)", s_txt).group(1).replace(",", ""))
-    want("UNet-LSTM total parameters", total, thin(total))
-    for layer in ("time_distributed ", "time_distributed_2 ", "lstm ", "dense ", "conv2d_2 ", "conv2d_3 ", "conv2d_4 "):
-        line = next(l for l in s_txt.splitlines() if l.strip().startswith(layer.strip() + " ("))
-        n = int(_re.findall(r"\s(\d+)\s", line + " ")[-1])
-        want(f"parameters of {layer.strip()}", n, thin(n) if n >= 10000 else str(n))
-    want("epochs of the preliminary run", 20, "20 epochs")
+_meta = json.loads((paper_data.DATA / "ndmi_field_meta.json").read_text(encoding="utf-8"))
+_ha = _meta["field_ha"] if "field_ha" in _meta else _meta["field_area_ha"]
+want("field area", _ha, f"{_ha:.1f}~ha")
+pts5 = -(-_ha // 5)
+want("points at one per 5 ha", pts5, f"{pts5:.0f} points")
+want("waiting at one per 5 ha, h", pts5 * 10 / 60, "less than two hours" if pts5 * 10 / 60 < 2 else "CHECK")
+want("points at one per ha", round(_ha), f"{round(_ha)} points")
 
 # ---- 2. laboratory ---------------------------------------------------------
 lab = {}
