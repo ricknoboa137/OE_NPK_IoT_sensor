@@ -83,7 +83,7 @@ The flow logs to a SQLite file with two tables, described in
 `probe_cal_backup`, the calibration backups saved from the dashboard.
 
 [`database/sensor_log.csv.gz`](database/sensor_log.csv.gz) holds the readings
-recorded from 12 January to 28 October 2026 (244,884 rows, times in UTC); the
+recorded from 12 January to 28 October 2026 (245,580 rows, times in UTC); the
 manuscript uses those of September and October. To obtain the SQLite file from it:
 
 ```
